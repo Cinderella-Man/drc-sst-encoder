@@ -1,0 +1,55 @@
+/* GTK 3.24 */
+.monitor { background: #f1f5f6; color: #172f40; font-family: "Lato", "Noto Sans", sans-serif; font-size: 15px; }
+.monitor label { font-weight: 500; text-shadow: none; }
+.monitor .header { background: #fff; border-bottom: 1px solid #d6e0e4; padding: 14px 24px; }
+.monitor label.brand { font-size: 21px; font-weight: 800; letter-spacing: -0.5px; }
+.monitor label.model { border-left: 1px solid #d5dfe3; padding-left: 14px; color: #5b6d79; font-size: 14px; }
+.monitor .body { padding: 20px 24px 23px; }
+.monitor .panel { background: #fff; border: 1px solid #d6e0e4; border-radius: 15px; padding: 20px; }
+.monitor .display { background: #102837; color: #f6fafb; border-radius: 15px; padding: 21px 25px; }
+.monitor label.title { font-size: 18px; font-weight: 800; }
+.monitor label.muted { color: #5b707e; font-size: 14px; }
+.monitor label.danger { color: #b43134; font-size: 14px; }
+.monitor label.tag { color: #5de2c4; font-weight: 800; font-size: 12px; letter-spacing: 1.4px; }
+.monitor label.waiting { color: #bdd0d9; }
+.monitor label.held { color: #ffd48b; }
+.monitor label.stat-name { color: #a7beca; font-size: 14px; }
+.monitor label.stat { color: #f4f9fa; font-size: 18px; font-weight: 700; font-feature-settings: "tnum"; }
+.monitor label.compression { color: #00796e; font-size: 16px; font-weight: 800; font-feature-settings: "tnum"; }
+.monitor .stats { border-top: 1px solid #344d5c; padding-top: 13px; padding-bottom: 3px; }
+.monitor .stats > box + box { border-left: 1px solid #344d5c; padding-left: 15px; }
+.monitor .switcher { border: 1px solid #dbe5e8; background: #eff3f5; border-radius: 10px; padding: 3px; }
+.monitor .units { background: #203d4d; border-radius: 8px; padding: 3px; }
+.monitor button { background: #fff; border: 1px solid #d1dce0; color: #284555; padding: 7px 13px; border-radius: 8px; box-shadow: none; text-shadow: none; min-height: 18px; }
+.monitor button label { font-size: 14px; font-weight: 700; }
+.monitor button:hover { background: #eff6f6; border-color: #9fbaba; }
+.monitor button:active { background: #d3ece8; }
+.monitor button:disabled { opacity: .46; }
+.monitor button:focus { outline: 2px solid #00ac99; outline-offset: 1px; }
+.monitor button.primary { background: #00796f; color: white; border: none; padding: 11px 15px; }
+.monitor button.primary:hover { background: #006359; }
+.monitor button.primary:active { background: #004d46; }
+.monitor button.hold { background: #254253; color: #f9fcff; border: 1px solid #43606f; padding: 11px 16px; }
+.monitor button.hold:hover { background: #355563; }
+.monitor button.hold:active { background: #426778; }
+.monitor button.zero { background: #5fe0c3; color: #0c3036; border: 1px solid #5fe0c3; padding: 11px 16px; }
+.monitor button.zero:hover { background: #85f1d8; }
+.monitor button.zero:active { background: #4bc9b2; }
+.monitor button.zero label, .monitor button.hold label { font-size: 16px; font-weight: 800; }
+.monitor .switcher button, .monitor .units button { background: transparent; padding: 6px 16px; color: #526977; border: none; border-radius: 7px; }
+.monitor .switcher button:hover { background: #e2ebed; }
+.monitor .switcher button:checked { background: #fff; color: #006d62; box-shadow: 0 1px 3px rgba(20,40,52,0.17); }
+.monitor .units button { padding: 3px 11px; color: #b5cbd6; border-radius: 6px; }
+.monitor .units button:checked { color: #fff; background: #426372; }
+.monitor .units button:hover { background: #365869; }
+.monitor switch { border-radius: 15px; background: #afbec6; min-width: 42px; min-height: 24px; border: none; }
+.monitor switch:checked { background: #008477; }
+.monitor switch slider { background: white; border-radius: 50%; min-width: 18px; min-height: 18px; border: none; margin: 3px; box-shadow: none; }
+.monitor switch image { color: transparent; }
+.monitor scale { padding: 8px; }
+.monitor scale trough { min-height: 6px; border: none; border-radius: 4px; background: #dce5e9; }
+.monitor scale highlight { background: #008779; border: none; border-radius: 4px; }
+.monitor scale slider { background: white; border: 3px solid #008779; min-width: 13px; min-height: 13px; margin: -7px; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.monitor scale slider:hover { background: #c3fff4; }
+.monitor entry { background: #f8fbfc; color: #192f3e; border: 1px solid #cfdbdf; border-radius: 7px; min-height: 36px; box-shadow: none; }
+.monitor button image { margin-right: 5px; }
