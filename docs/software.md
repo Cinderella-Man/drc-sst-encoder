@@ -207,6 +207,18 @@ and establish zero at the reference. For diagnostics, open
 The monitor records the port, time, reason and recovery. Reference checks, single
 readings and diagnostic recordings still stop at the first failed measurement.
 
+## Check the USB link
+
+Close the monitor. Use the [verified port](#identify-the-port) with the reader powered as for live readings. This check can run with the receivers attached. Opening the port can reset the board.
+
+```bash
+/usr/bin/python3 scripts/trace.py check-link --port "$PORT" --windows 5000
+```
+
+The first line reports **Direct USB connection**, **USB via hub** or **USB route unknown** using the Linux port location. Leave the tip still for part of the run and make a few short, gentle presses. The check uses the monitor's 50-sample requests and the same recovery logic. It reports retries by window number and saves no positions. A run with any retry exits with an error even if every retry succeeded. A reset, alarm, changed identity or exhausted retries stop the run immediately.
+
+A pass covers only the windows observed. For intermittent faults, repeat the check after changing [one part of the USB path](troubleshooting.md#usb-retry) at a time. Restore the mechanical reference when you return to the monitor.
+
 ## Capture and replay a diagnostic session
 
 The terminal and GTK exports each have their own format. Use this separate recorder to reproduce the [bench log](bench-log.md) format. Close the other displays first. Hold the plunger steady as the session starts, make a short gentle axial press and slowly release. It does not issue a zero command. Restore your reference after changing programs.

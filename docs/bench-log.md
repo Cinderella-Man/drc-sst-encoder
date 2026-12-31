@@ -129,10 +129,22 @@ Run `python3 scripts/trace.py replay` to check all three recordings. The remaini
 
 After the recorded run, a separate desktop session encountered the same sequence **three times**. In each case the monitor logged a missing reply to `r 50`, a non-ASCII `0xFF` byte in the reply to `i` on the first recovery attempt, then restored readings after the second attempt. No corresponding USB removal was logged. The reader retained its open port. This second session is separate from the 3,626-window CSV.
 
-The sequence is covered by `test_live_hardware_retry_sequence` in [test_reader.py](../test_reader.py). Recovery was observed on real hardware. The underlying source of the damaged or missing replies remains unknown. Continued display alone cannot guarantee that no counts were lost. Verify your mechanical reference after any suspicious reading.
+The sequence is covered by `test_live_hardware_retry_sequence` in [test_reader.py](../test_reader.py). Recovery was observed on real hardware. Continued display alone cannot guarantee that no counts were lost. Verify your mechanical reference after any suspicious reading.
 
 ### Why the screen appeared stuck
 
 The old live reader repeated empty serial reads until the general command timeout expired. During that wait, GTK still presented the previous position as USB LIVE. The host now starts resynchronising on the first empty read in continuous mode. A separate display watchdog marks a stale value as **USB WAITING** and disables zeroing. Startup, single readings, reference checks and zero acknowledgements retain their own policies.
 
 We tested the updated GTK reader on the physical ESP32 with a controlled fault on the host. The test withheld one good window from the application and substituted a non-ASCII byte for the next identity reply. The worker requested identity again, verified it, requested a fresh sample and returned to USB LIVE on the original connection. The test never sent zero, manipulated input pins or changed firmware. This checks the software response to the observed fault sequence. It does not locate the electrical or transport fault.
+
+### Where the 0xFF bytes appeared
+
+On the original USB path the reader shared a hub. Three live captures showed the same sequence even with the tip steady at five counts. The serial read for `r 50` returned nothing. The next read began with **64 bytes of `0xFF`**, followed by a complete, correct identity line. A second identity check and fresh window succeeded.
+
+We repeated the same requests directly on the CP2102 USB bulk endpoint with the Linux serial driver temporarily detached. In two of 1,479 requests, the host received a full 64-byte packet of `0xFF` **before sending any recovery command**. No sample line arrived. Both subsequent identity requests succeeded. This rules out GTK, the Python serial parser and the Linux CP210x serial driver as the source of those bytes.
+
+Why did the serial log blame the identity request? The endpoint's maximum packet size was 64 bytes. The [Linux CP210x driver](https://github.com/torvalds/linux/blob/v7.0/drivers/usb/serial/cp210x.c#L307) requests 256 bytes. One full packet can leave a read pending until a [short packet completes the transfer](https://docs.kernel.org/driver-api/usb/usb.html). That would explain why the bad packet and the next line appeared together.
+
+We moved the same cable to a socket on a different USB controller with no intermediate hub. The direct USB capture recorded at least **2,200 valid windows** without the fault before the capture job ended early. After we restored the normal driver, the desktop monitor accepted **5,000 windows with zero retries, resets or disconnects**, including movement and rest. The operator reported smooth tracking during presses.
+
+The practical fix for this setup was to use the direct socket. Moving sockets also changes the controller, power path and connector contact. The evidence cannot distinguish those factors from the hub itself. The firmware and encoder wiring stayed the same. [Repeat the link check](software.md#check-the-usb-link) after moving the reader.

@@ -52,7 +52,8 @@ The **encoder** produces two differential square waves. Each blue board converts
 
 ## What the experiment established
 
-- [Bench log](docs/bench-log.md) covers the resistance readings, rejected pin assignments, supply trials, both channels switching, movement recordings, the disconnect and the software change. In a separate live session the monitor recovered from three missing replies followed by invalid bytes. The cause remains open.
+- [Bench log](docs/bench-log.md) covers the resistance readings, rejected pin assignments, supply trials, both channels switching, movement recordings and disconnects.
+- [USB investigation](docs/bench-log.md#where-the-0xff-bytes-appeared) traced missing replies to 64-byte blocks of `0xFF` already present in USB reads. If you see this pattern, try a direct socket and [check the link](docs/software.md#check-the-usb-link).
 - [How the electronics and protocol work](docs/protocol.md) explains direction, scaling, the serial commands and file formats.
 - [Checklist for another unit](docs/unit-check.md) reuses the known-good reader. Verify each new probe separately and keep records private.
 - [Tests and document generation](docs/development.md) run without an encoder. [Photo credits](assets/credits.md) distinguish project photos from illustrative examples.

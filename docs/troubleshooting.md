@@ -42,6 +42,13 @@ Apply power in order. Move slightly along the axis and pause at several position
 
 ## USB RETRY
 
+**If `No reply to 'r 50'` is followed by `Non-ASCII byte 0xff`, check the USB path first.** On E1 we captured the bad bytes even with the desktop app and serial driver out of the path. The probe could be stationary. [See the USB evidence](bench-log.md#where-the-0xff-bytes-appeared).
+
+1. Close the monitor and turn off probe power before unplugging USB. Keep the same cable. Try a socket on the computer that bypasses the hub or dock. A built-in socket can also be behind a hub.
+2. Run `lsusb -t`. Find the verified reader's `Driver=cp210x` line. On a direct path it sits one indentation level below `root_hub`. An extra `Driver=hub` in between indicates an intermediate hub. [Confirm the port and access again](software.md#identify-the-port).
+3. Power the probe in the [usual order](assembly.md#first-power). Close all other serial clients and [check for retries](software.md#check-the-usb-link). Test both at rest and during gentle movement. Re-establish mechanical zero after reopening.
+4. If the problem follows the reader, try a known-good data cable on the same socket. If it persists, investigate the USB bridge and power connections with the hardware powered down. A block of `0xFF` alone cannot identify a failed component.
+
 A frozen number can mean that the worker is waiting for data while the GTK event loop is still running. In continuous mode, an empty serial read now starts recovery immediately. **USB WAITING** means the display watchdog detected stale data independently of the worker. The current position disappears, zero is disabled and the last valid history stays available. Disconnect remains usable. A valid sample restores the readout.
 
 A bad or missing sample once caused the display to disconnect. Continuous mode now hides the failed value, keeps the same port open and compares a fresh `i` reply with the original identity. Only a fresh valid sample reaches the graph and CSV. A late `R` line cannot substitute for the identity response. At most two retries follow a failed sample. A zero command is never repeated automatically.

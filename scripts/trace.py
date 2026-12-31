@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Replay bench data or record the same diagnostic sequence on one verified port."""
+"""Replay bench data, record a trace or check the live reader on one verified port."""
 import argparse
 import csv
 from itertools import groupby
@@ -63,12 +63,49 @@ def describe(path):
     print(f"  Change from first median {end-rows[0]['median']:+d} counts")
 
 
-def record(port, path, limit, monitor=False):
-    sys.path.insert(0, str(ROOT))
+def open_reader(port):
+    if str(ROOT) not in sys.path:
+        sys.path.insert(0, str(ROOT))
     from probe import Encoder
+    return Encoder(port)
+
+
+def usb_route(location):
+    """Linux uses bus-port[.port...] with an optional :configuration.interface suffix."""
+    match = re.fullmatch(r"\d+-\d+((?:\.\d+)*)(?::\d+\.\d+)?", location or "")
+    if not match:
+        return "USB route unknown"
+    return "USB via hub" if match[1] else "Direct USB connection"
+
+
+def check_link(port, limit):
+    """Run the monitor's real request sequence. A recovered window still fails the check."""
+    enc = open_reader(port)
+    recovered = 0
+
+    def warn(message):
+        nonlocal retried
+        retried = True
+        print(f"Window {n}  {message}", file=sys.stderr)
+
+    try:
+        for n in range(1, limit + 1):
+            retried = False
+            enc.live_sample(50, warn)
+            recovered += int(retried)
+            if n % 1000 == 0 and n < limit:
+                print(f"Checked {n} of {limit} windows", flush=True)
+    finally:
+        enc.s.close()
+    if recovered:
+        raise ValueError(f"Recovery needed in {recovered} of {limit} windows. Check the USB path.")
+    print(f"PASS  {limit} clean windows without retries.")
+
+
+def record(port, path, limit, monitor=False):
     if path.exists():
         raise FileExistsError(path)
-    enc = Encoder(port)
+    enc = open_reader(port)
     try:
         if not monitor and enc.settings.get("check_ab") != "1":
             raise ValueError("The recorder needs firmware with the v command.")
@@ -99,6 +136,9 @@ def main():
     sub = parser.add_subparsers(dest="action", required=True)
     replay = sub.add_parser("replay", help="summarize the supplied recordings or one new trace")
     replay.add_argument("file", nargs="?", type=Path)
+    link = sub.add_parser("check-link", help="test live USB replies and fail on any retry")
+    link.add_argument("--port", required=True)
+    link.add_argument("--windows", type=int, default=5000, help="windows to check (default 5000)")
     capture = sub.add_parser("record", help="save raw windows, stop at the first invalid reply")
     capture.add_argument("--port", required=True)
     capture.add_argument("--out", type=Path, required=True)
@@ -111,8 +151,15 @@ def main():
     else:
         if args.windows <= 0:
             parser.error("--windows must be positive")
-        record(args.port, args.out, args.windows, args.monitor)
-        describe(args.out)
+        if args.action == "check-link":
+            from serial.tools.list_ports import comports
+            device = str(Path(args.port).resolve())
+            location = next((p.location for p in comports() if p.device == device), None)
+            print(f"{usb_route(location)}  |  Checking {args.windows} windows", flush=True)
+            check_link(args.port, args.windows)
+        else:
+            record(args.port, args.out, args.windows, args.monitor)
+            describe(args.out)
 
 
 if __name__ == "__main__":
@@ -121,4 +168,4 @@ if __name__ == "__main__":
     except (OSError, ValueError, ImportError) as error:
         sys.exit(f"Trace stopped. {error}")
     except KeyboardInterrupt:
-        sys.exit("Recording stopped. Complete rows remain on disk.")
+        sys.exit("Interrupted. Any complete rows already written remain on disk.")
