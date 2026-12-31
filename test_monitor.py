@@ -95,6 +95,29 @@ class WindowTests(unittest.TestCase):
         command("r 50", "R 1250 1249 1251 50")
         return m, command, master
 
+    def test_stalled_worker_cannot_leave_live_position_on_screen(self):
+        m = self.window("/dev/test-only")
+        # A connected worker with no new events. Use a synthetic clock so
+        # this exercises UI state transitions independently of USB timing.
+        from monitor import Reader
+        m.reader = Reader("/dev/test-only")
+        with patch("monitor.time.monotonic", return_value=10.0):
+            m.reader.events.put(("sample", (10.0, 100, 0)))
+            m.tick()
+        self.assertIn("USB LIVE", m.status.get_text())
+        with patch("monitor.time.monotonic", return_value=10.5):
+            m.tick()
+        self.assertIn("WAITING", m.status.get_text())
+        self.assertEqual(m.stat_values[-1].get_text(), "—")
+        self.assertFalse(m.zero.get_sensitive())
+        self.assertTrue(m.connect.get_sensitive())
+        with patch("monitor.time.monotonic", return_value=11.0):
+            m.reader.events.put(("sample", (11.0, 101, 0)))
+            m.tick()
+        self.assertIn("USB LIVE", m.status.get_text())
+        self.assertEqual(m.stat_values[-1].get_text(), "101")
+        self.assertEqual(m.live.low, 100)
+
     def test_usb_bad_sample(self):
         m, command, master = self.usb_session()
         with self.assertLogs("encoder_probe.monitor", level="INFO") as messages:

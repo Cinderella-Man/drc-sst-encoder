@@ -45,16 +45,21 @@ class Encoder:
             self.s.close()
             raise
 
-    def ask(self, cmd, prefix, timeout=3.0, *, starting=False):
+    def ask(self, cmd, prefix, timeout=3.0, *, starting=False, live=False):
         if self.cancel and self.cancel.is_set():
             raise InterruptedError("Reader disconnected.")
         self.s.write((cmd + "\n").encode())
-        end = time.monotonic() + timeout
+        # Live windows are short (50 or 100 samples). A full idle serial
+        # read already means we need to resynchronise. Bound unrelated
+        # lines too. Startup, zero and strict measurements can take longer.
+        end = time.monotonic() + (0.25 if live else timeout)
         while time.monotonic() < end:
             if self.cancel and self.cancel.is_set():
                 raise InterruptedError("Reader disconnected.")
             raw = self.s.read_until(b"\n", size=256)
             if not raw:
+                if live:
+                    break
                 continue
             # A damaged line can still contain a reset or alarm. Never retry past it.
             if b"encoder_probe 1 ready" in raw:
@@ -87,8 +92,8 @@ class Encoder:
         if self.ask("z", "Z ") != "Z 0":
             raise ValueError("ESP32 did not confirm zero.")
 
-    def window(self, ms):
-        reply = self.ask(f"r {ms}", "R ", timeout=ms / 1000 + 3)
+    def window(self, ms, *, live=False):
+        reply = self.ask(f"r {ms}", "R ", timeout=ms / 1000 + 3, live=live)
         match = re.fullmatch(r"R (-?\d+) (-?\d+) (-?\d+) (\d+)", reply)
         if not match:
             raise BadReply(f"Bad sample window: {reply!r}")
@@ -109,9 +114,9 @@ class Encoder:
                 # The firmware processes commands in order. Wait for a different
                 # reply type so a delayed R cannot become the next measurement.
                 # Keep the same open port and check for resets throughout.
-                if attempt and self.ask("i", "I ") != self.info:
+                if attempt and self.ask("i", "I ", live=True) != self.info:
                     raise ValueError("ESP32 identification changed. Check the reader and re-establish zero.")
-                return self.settled(ms)
+                return self.window(ms, live=True)[:2]
             except (BadReply, MissingReply) as error:
                 if attempt == retries:
                     raise

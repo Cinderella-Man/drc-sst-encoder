@@ -42,6 +42,8 @@ Apply power in order. Move slightly along the axis and pause at several position
 
 ## USB RETRY
 
+A frozen number can mean that the worker is waiting for data while the GTK event loop is still running. In continuous mode, an empty serial read now starts recovery immediately. **USB WAITING** means the display watchdog detected stale data independently of the worker. The current position disappears, zero is disabled and the last valid history stays available. Disconnect remains usable. A valid sample restores the readout.
+
 A bad or missing sample once caused the display to disconnect. Continuous mode now hides the failed value, keeps the same port open and compares a fresh `i` reply with the original identity. Only a fresh valid sample reaches the graph and CSV. A late `R` line cannot substitute for the identity response. At most two retries follow a failed sample. A zero command is never repeated automatically.
 
 A reset, alarm, changed identity or actual port failure stops reading immediately. Standalone snapshots, reference checks and the diagnostic recorder stop at the first error. On a disconnect, inspect the cause before reconnecting. Reopening can clear position.

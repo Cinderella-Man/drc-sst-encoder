@@ -47,13 +47,27 @@ class ProtocolTest(unittest.TestCase):
         # port must be resynchronised before accepting another measurement.
         enc = self.encoder(b"", b"\xff\n", NEW.encode()+b"\n", b"R 2 2 2 50\n")
         warning = Mock()
-        with patch("probe.time.monotonic", side_effect=[0, 0, 4, 4, 4, 4, 4, 4, 4]):
-            self.assertEqual(enc.live_sample(50, warning), (2, 0))
+        self.assertEqual(enc.live_sample(50, warning), (2, 0))
         self.assertIn("No reply", warning.call_args_list[0].args[0])
         self.assertIn("Non-ASCII byte 0xff", warning.call_args_list[1].args[0])
         self.assertEqual([x.args[0] for x in enc.s.write.call_args_list],
                          [b"r 50\n", b"i\n", b"i\n", b"r 50\n"])
         enc.s.close.assert_not_called()
+
+    def test_idle_live_window_resyncs_on_first_empty_read(self):
+        enc = self.encoder()
+        # A silent device will stay silent until the host sends another command.
+        enc.s.read_until.side_effect = [b"", b"", NEW.encode()+b"\n", b"R 2 2 2 50\n"]
+        self.assertEqual(enc.live_sample(50, Mock()), (2, 0))
+        self.assertEqual([x.args[0] for x in enc.s.write.call_args_list],
+                         [b"r 50\n", b"i\n", b"i\n", b"r 50\n"])
+
+    def test_strict_window_and_zero_keep_waiting_after_idle_read(self):
+        enc = self.encoder(b"", b"R 103 102 104 300\n", b"", b"Z 0\n")
+        self.assertEqual(enc.settled(300), (103, 2))
+        enc.zero()
+        self.assertEqual([x.args[0] for x in enc.s.write.call_args_list],
+                         [b"r 300\n", b"z\n"])
 
     def test_consecutive_errors_stop(self):
         bad = b"R ? ? ? 50\n"

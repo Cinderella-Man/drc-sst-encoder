@@ -130,3 +130,9 @@ Run `python3 scripts/trace.py replay` to check all three recordings. The remaini
 After the recorded run, a separate desktop session encountered the same sequence **three times**. In each case the monitor logged a missing reply to `r 50`, a non-ASCII `0xFF` byte in the reply to `i` on the first recovery attempt, then restored readings after the second attempt. No corresponding USB removal was logged. The reader retained its open port. This second session is separate from the 3,626-window CSV.
 
 The sequence is covered by `test_live_hardware_retry_sequence` in [test_reader.py](../test_reader.py). Recovery was observed on real hardware. The underlying source of the damaged or missing replies remains unknown. Continued display alone cannot guarantee that no counts were lost. Verify your mechanical reference after any suspicious reading.
+
+### Why the screen appeared stuck
+
+The old live reader repeated empty serial reads until the general command timeout expired. During that wait, GTK still presented the previous position as USB LIVE. The host now starts resynchronising on the first empty read in continuous mode. A separate display watchdog marks a stale value as **USB WAITING** and disables zeroing. Startup, single readings, reference checks and zero acknowledgements retain their own policies.
+
+We tested the updated GTK reader on the physical ESP32 with a controlled fault on the host. The test withheld one good window from the application and substituted a non-ASCII byte for the next identity reply. The worker requested identity again, verified it, requested a fresh sample and returned to USB LIVE on the original connection. The test never sent zero, manipulated input pins or changed firmware. This checks the software response to the observed fault sequence. It does not locate the electrical or transport fault.

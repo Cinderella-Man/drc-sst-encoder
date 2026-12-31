@@ -27,6 +27,7 @@ from probe import Encoder
 
 
 log = logging.getLogger("encoder_probe.monitor")
+STALE_AFTER = 0.30  # UI watchdog, independent of the worker and serial driver
 
 
 def configure_logging():
@@ -160,7 +161,7 @@ def tabs(names, css, callback):
 class Monitor:
     def __init__(self, port=None):
         self.reader = None
-        self.retrying = False
+        self.retrying = self.waiting = False
         self.live = Readings()
         self.frozen = None
         self.usb = self.microns = self.zero_pending = self.updating_slider = False
@@ -283,8 +284,12 @@ class Monitor:
 
     def draw_number(self, widget, cr):
         trace = self.shown.trace
-        n = trace[-1][1] if trace and not self.retrying else None
+        n = trace[-1][1] if trace and self.fresh else None
         instrument.draw_reading(widget, cr, n, self.microns)
+
+    @property
+    def fresh(self):
+        return not (self.retrying or self.waiting or self.zero_pending)
 
     def draw_trace(self, widget, cr):
         instrument.draw_chart(widget, cr, self.shown.trace, self.microns, bool(self.frozen))
@@ -296,7 +301,7 @@ class Monitor:
     def sync_controls(self):
         active = self.reader is not None
         held = bool(self.frozen)
-        ready = bool(self.live.trace) and not self.zero_pending and not self.retrying
+        ready = bool(self.live.trace) and self.fresh
         self.zero.set_sensitive(ready and not held)
         self.clear.set_sensitive(ready and not held)
         self.hold.set_sensitive(ready)
@@ -315,7 +320,7 @@ class Monitor:
 
     def render(self):
         data = self.shown
-        ready = bool(data.trace) and not self.retrying
+        ready = bool(data.trace) and self.fresh
         unit = "µm" if self.microns else "mm"
         self.legend.set_text(f"Last {instrument.WINDOW} s  ·  {unit}")
         if self.usb:
@@ -331,6 +336,8 @@ class Monitor:
             status = "ZEROING"
         if self.frozen:
             status = "USB HELD" if self.usb else "SIMULATED · HELD"
+        if self.waiting:
+            status = "USB WAITING"
         if self.retrying:
             status = "USB RETRY"
         self.status.set_text("●  " + status)
@@ -491,7 +498,7 @@ class Monitor:
         if self.reader:
             self.reader.stop_requested.set()
         self.reader = self.frozen = None
-        self.retrying = False
+        self.retrying = self.waiting = False
         self.zero_pending = False
         self.live = Readings()
         self.sync_controls()
@@ -509,6 +516,7 @@ class Monitor:
                     self.disconnect()
                     break
                 if kind == "retry":
+                    self.waiting = False
                     self.retrying = True
                     self.usb_message(payload, True)
                     self.sync_controls()
@@ -519,19 +527,27 @@ class Monitor:
                     self.sync_controls()
                 elif not self.zero_pending:
                     t, count, spread = payload
-                    update_controls = not self.live.trace or self.retrying
+                    update_controls = not self.live.trace or self.retrying or self.waiting
                     self.live.add(t, count)
+                    self.waiting = False
                     if self.retrying:
                         self.retrying = False
                         log.info("%s: USB readings restored.", self.reader.port)
-                        if self.frozen:
-                            self.usb_message("USB readings restored. Display held.")
+                    if self.frozen and update_controls:
+                        self.usb_message("USB readings restored. Display held.")
                     if not self.frozen:
                         self.usb_message(f"ESP32  ·  115200 baud\nSpread over 50 samples: {spread} counts")
                     if update_controls:
                         self.sync_controls()
                     elif not self.frozen:
                         self.render()
+            # A stalled worker cannot notify GTK. Never present its previous
+            # position as live while waiting for the next valid measurement.
+            if (self.reader and self.fresh and self.live.trace
+                    and now - self.live.trace[-1][0] >= STALE_AFTER):
+                self.waiting = True
+                self.usb_message("Waiting for a fresh USB reading…")
+                self.sync_controls()
         return True
 
     def close(self):

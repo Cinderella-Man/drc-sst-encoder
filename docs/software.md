@@ -187,6 +187,12 @@ spread. Hold the probe still at a reference and click **Set zero**. Re-establish
 zero after a reset or reconnect. Switching to Demo disconnects the reader.
 This is a measurement display only. Hold does not stop any machine.
 
+**USB WAITING** means the desktop has no fresh measurement. If the worker
+stalls, the display hides the stale position and disables zero until a valid
+sample arrives. Disconnect remains available. A missing live window now
+starts recovery on the first empty serial read. The separate, longer waits
+for startup, a zero acknowledgement and reference checks remain in place.
+
 **USB RETRY** means the reader discarded a missing, incomplete or damaged reply.
 The display blanks the current value while the reader checks the firmware settings
 on the same open port and requests a fresh sample. A late reply cannot supply the
